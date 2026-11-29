@@ -38,3 +38,5 @@
 
 .welcome-content>h2,.welcome-content>.eyebrow,#welcome-description{transition:opacity 1s ease .6s}
 .opening .welcome-content>h2,.opening .welcome-content>.eyebrow,.opening #welcome-description{opacity:0}
+/* The reveal moves screen-reader focus here; this heading is not a control. */
+#couple-names:focus{outline:none}
