@@ -3,49 +3,47 @@ function updateCountdown(){const remaining=Math.max(0,weddingTime-Date.now());co
 updateCountdown();setInterval(updateCountdown,1000);
 document.getElementById('calendar').addEventListener('click',()=>{const contents=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ajmal and Hiba//Wedding Invitation//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:ajmal-hiba-20261228@wedding-invitation','DTSTAMP:20261129T000000Z','DTSTART:20261228T060000Z','SUMMARY:Ajmal & Hiba Fathima - Nikkah','LOCATION:Grand Auditorium\\, Kaipamangalam-12\\, Kerala\\, India','DESCRIPTION:Join us for the Nikkah ceremony and lunch. Nikkah at 11:30 AM India time.','END:VEVENT','END:VCALENDAR',''].join('\r\n');const url=URL.createObjectURL(new Blob([contents],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Ajmal-and-Hiba-Wedding.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);const toast=document.getElementById('toast');toast.textContent='Calendar invitation downloaded. Open it to save the date.';toast.classList.add('visible');setTimeout(()=>toast.classList.remove('visible'),6000);});
 
-// Animate with progressive enhancement: content stays readable if JS is unavailable.
-const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-let revealObserver;
-let petalCleanup;
-const activeReveals = new Set();
-function startInvitationMotion() {
-  if (motionPreference.matches) return;
-  const hero = document.querySelector('.hero');
-  const petals = document.createElement('div');
-  petals.className = 'hero-petals';
-  petals.setAttribute('aria-hidden', 'true');
-  [7, 18, 32, 68, 82, 93].forEach((left, index) => {
-    const petal = document.createElement('span');
-    petal.className = 'hero-petal';
-    petal.style.cssText = `--left:${left}%;--drift:${index % 2 ? -36 : 36}px;--duration:${3.6 + index * .12}s;--delay:${index * .1}s`;
-    petals.append(petal);
-  });
-  hero.append(petals);
-  petalCleanup = setTimeout(() => petals.remove(), 4900);
-  if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
-  revealObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      revealObserver.unobserve(entry.target);
-      const animation = entry.target.animate([
-        {opacity: 0, transform: 'translateY(24px)'},
-        {opacity: 1, transform: 'translateY(0)'}
-      ], {duration: 900, easing: 'cubic-bezier(.16,1,.3,1)'});
-      activeReveals.add(animation);
-      animation.finished.then(() => activeReveals.delete(animation)).catch(() => activeReveals.delete(animation));
-    });
-  }, {threshold: .12});
-  document.querySelectorAll('.invitation > .greeting, .invitation > h2, .families > div:not(.family-amp), .celebration > h2, .event-details, .countdown-wrap, .venue-art, .venue-copy, .closing').forEach(element => revealObserver.observe(element));
+
+// A real opening interaction, rather than a simulated loading delay.
+const welcome = document.getElementById('card-welcome');
+const openEnvelope = document.getElementById('open-envelope');
+const replayIntro = document.getElementById('replay-intro');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let openingTimer;
+let opening = false;
+let previousOverflow = '';
+function finishOpening() {
+  clearTimeout(openingTimer);
+  welcome.close();
+  document.documentElement.style.overflow = previousOverflow;
+  welcome.classList.remove('opening');
+  opening = false;
+  openEnvelope.removeAttribute('aria-disabled');
+  document.getElementById('couple-names').focus({preventScroll: true});
 }
-function stopInvitationMotion() {
-  revealObserver?.disconnect();
-  clearTimeout(petalCleanup);
-  document.querySelector('.hero-petals')?.remove();
-  activeReveals.forEach(animation => animation.cancel());
-  activeReveals.clear();
+function showEnvelope() {
+  if (welcome.open) return;
+  previousOverflow = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = 'hidden';
+  welcome.showModal();
+  openEnvelope.focus({preventScroll: true});
 }
-motionPreference.addEventListener('change', () => {
-  stopInvitationMotion();
-  if (!motionPreference.matches) startInvitationMotion();
+openEnvelope.addEventListener('click', () => {
+  if (opening) return;
+  if (reducedMotion.matches) {finishOpening();return;}
+  opening = true;
+  openEnvelope.setAttribute('aria-disabled', 'true');
+  welcome.classList.add('opening');
+  openingTimer = setTimeout(finishOpening, 2150);
 });
-startInvitationMotion();
+document.getElementById('skip-intro').addEventListener('click', finishOpening);
+welcome.addEventListener('cancel', event => {event.preventDefault();finishOpening();});
+reducedMotion.addEventListener('change', () => {if (reducedMotion.matches && opening) finishOpening();});
+replayIntro.addEventListener('click', () => {
+  window.scrollTo({top:0,behavior:'instant'});
+  showEnvelope();
+});
+if (typeof welcome.showModal === 'function') {
+  replayIntro.hidden = false;
+  showEnvelope();
+}
